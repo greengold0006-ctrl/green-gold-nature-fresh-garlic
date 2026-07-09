@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Green Good Nature Fresh Garlic - Order</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 0; }
+        .header { background-color: #4CAF50; color: white; text-align: center; padding: 20px; }
+        .container { max-width: 500px; margin: 30px auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        input, select, button { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 15px; }
+        button { background-color: #4CAF50; color: white; font-size: 18px; font-weight: bold; border: none; cursor: pointer; transition: 0.3s; }
+        button:hover { background-color: #45a049; }
+        .success-msg { display: none; color: #155724; background-color: #d4edda; border: 1px solid #c3e6cb; padding: 15px; border-radius: 5px; text-align: center; margin-top: 15px; font-weight: bold; line-height: 1.5; }
+        .otp-section { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #ccc; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Green Good Nature Fresh Garlic</h1>
+        <p>১০০% খাঁটি ও পরিষ্কার ছাড়ানো রসুন</p>
+    </div>
+
+    <div class="container">
+        <h2 style="text-align: center; color: #333;">অর্ডার ফর্ম</h2>
+        
+        <form id="orderForm">
+            <!-- কাস্টমার ডিটেইলস -->
+            <input type="text" id="customerName" placeholder="আপনার নাম লিখুন" required>
+            
+            <div style="display: flex; margin: 10px 0;">
+                <span style="padding: 12px; background: #e0e0e0; border: 1px solid #ccc; border-right: none; border-radius: 5px 0 0 5px; font-weight: bold; font-size: 16px; color: #333;">+91</span>
+                <input type="tel" id="customerPhone" placeholder="১০ সংখ্যার মোবাইল নম্বর" required style="margin: 0; border-radius: 0 5px 5px 0; width: 100%;">
+            </div>
+
+            <input type="email" id="customerEmail" placeholder="আপনার সঠিক ইমেইল আইডি দিন" required>
+            
+            <input type="text" id="customerAddress" placeholder="সম্পূর্ণ ডেলিভারি ঠিকানা (যেমন: বারুইপুর...)" required>
+            
+            <select id="productWeight" required>
+                <option value="" disabled selected>প্যাকেটের ওজন বেছে নিন</option>
+                <option value="২৫০ গ্রাম">২৫০ গ্রাম</option>
+                <option value="৫০০ গ্রাম">৫০০ গ্রাম</option>
+                <option value="১ কেজি">১ কেজি</option>
+                <option value="৫ কেজি (পাইকারি)">৫ কেজি (পাইকারি)</option>
+            </select>
+
+            <input type="number" id="quantity" placeholder="কত প্যাকেট লাগবে?" min="1" required>
+
+            <!-- OTP পাঠানোর বাটন -->
+            <button type="button" id="sendOtpBtn" onclick="sendEmailOTP()">ইমেইলে OTP পাঠান</button>
+
+            <!-- OTP বসানোর জায়গা (প্রথমে লুকিয়ে থাকবে) -->
+            <div id="otpSection" class="otp-section">
+                <p style="color: #d9534f; font-weight: bold; font-size: 14px; margin-bottom: 5px; text-align: center;">আপনার ইমেইলে একটি ৬-সংখ্যার OTP পাঠানো হয়েছে!</p>
+                <input type="text" id="otpCode" placeholder="ইমেইল থেকে প্রাপ্ত OTP এখানে দিন">
+                <button type="button" id="submitOrderBtn" onclick="verifyAndSubmitOrder()">অর্ডার কনফার্ম করুন</button>
+            </div>
+        </form>
+
+        <div id="successMessage" class="success-msg">
+            🎉 আপনার অর্ডারটি সফলভাবে নেওয়া হয়েছে!<br>আমরা খুব তাড়াতাড়ি আপনার সাথে ফোনে যোগাযোগ করে ডেলিভারি কনফার্ম করব।
+        </div>
+    </div>
+
+    <script>
+        // নিচে আপনার গুগল শিটের আসল Web App URL-টি বসাবেন
+        const googleSheetURL = "https://script.google.com/macros/s/AKfycbwTT_CgKGz68NNTVUjb2M39wG_PuBCt-SeqK9aWz3yS9KbuIh6QRdlzZoJu3GTtfj-GbQ/exec";
+
+        // ১. ইমেইলে OTP পাঠানোর ফাংশন
+        function sendEmailOTP() {
+            const email = document.getElementById('customerEmail').value;
+            if(!email || !email.includes('@')) {
+                alert("দয়া করে সঠিক ইমেইল আইডি দিন!");
+                return;
+            }
+
+            const sendBtn = document.getElementById('sendOtpBtn');
+            sendBtn.innerText = "OTP পাঠানো হচ্ছে... ⏳";
+            sendBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append("action", "sendOTP");
+            formData.append("email", email);
+
+            fetch(googleSheetURL, { method: "POST", body: formData })
+                .then(response => response.text())
+                .then(data => {
+                    if(data === "OTP_SENT") {
+                        document.getElementById('sendOtpBtn').style.display = 'none';
+                        document.getElementById('otpSection').style.display = 'block';
+                    } else {
+                        alert("সমস্যা হয়েছে: " + data);
+                        sendBtn.innerText = "ইমেইলে OTP পাঠান";
+                        sendBtn.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    alert("ইন্টারনেটে সমস্যা! আবার চেষ্টা করুন।");
+                    sendBtn.innerText = "ইমেইলে OTP পাঠান";
+                    sendBtn.disabled = false;
+                });
+        }
+
+        // ২. OTP মিলিয়ে অর্ডার সাবমিট করার ফাংশন
+        function verifyAndSubmitOrder() {
+            const enteredOtp = document.getElementById('otpCode').value;
+            if(!enteredOtp) {
+                alert("দয়া করে OTP দিন!");
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitOrderBtn');
+            submitBtn.innerText = "অর্ডার কনফার্ম করা হচ্ছে... ⏳";
+            submitBtn.disabled = true;
+
+            const name = document.getElementById('customerName').value;
+            const rawPhone = document.getElementById('customerPhone').value;
+            const email = document.getElementById('customerEmail').value;
+            const address = document.getElementById('customerAddress').value;
+            const weight = document.getElementById('productWeight').value;
+            const quantity = document.getElementById('quantity').value;
+            const orderDetails = quantity + " প্যাকেট (" + weight + ")";
+
+            const formData = new FormData();
+            formData.append("action", "verifyAndSubmit");
+            formData.append("otp", enteredOtp);
+            formData.append("name", name);
+            formData.append("phone", "+91 " + rawPhone);
+            formData.append("email", email);
+            formData.append("address", address);
+            formData.append("orderDetails", orderDetails);
+
+            fetch(googleSheetURL, { method: "POST", body: formData })
+                .then(response => response.text())
+                .then(data => {
+                    if(data === "Success") {
+                        document.getElementById('orderForm').style.display = 'none';
+                        document.getElementById('successMessage').style.display = 'block';
+                    } else if (data === "INVALID_OTP") {
+                        alert("ভুল OTP! দয়া করে সঠিক OTP দিন।");
+                        submitBtn.innerText = "অর্ডার কনফার্ম করুন";
+                        submitBtn.disabled = false;
+                    } else if (data === "OTP_EXPIRED") {
+                        alert("OTP-র মেয়াদ শেষ! দয়া করে পেজটি রিলোড করে নতুন করে চেষ্টা করুন।");
+                    } else {
+                        alert("সমস্যা হয়েছে: " + data);
+                        submitBtn.innerText = "অর্ডার কনফার্ম করুন";
+                        submitBtn.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    alert("ইন্টারনেটে সমস্যা! আবার চেষ্টা করুন।");
+                    submitBtn.innerText = "অর্ডার কনফার্ম করুন";
+                    submitBtn.disabled = false;
+                });
+        }
+    </script>
+</body>
+</html>
